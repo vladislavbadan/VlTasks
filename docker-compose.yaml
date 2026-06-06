@@ -1,0 +1,24 @@
+services: # объявляем список сервисов с которыми собираемся работать
+ todoapp-postgres:
+  image: postgres:18.1-bookworm #взял с докерхаба. bookworm значит стабильная вресия
+  container_name: todoapp-end-postgres # может быть присвоено неочивидное имя и поэтому указываем имя
+  environment: #переменные окружения указываем
+    - POSTGRES_USER=${POSTGRES_USER} # ЧЕРЕЗ СИНТАКИСИС ${} указываем название переменных окуржения
+    - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    - POSTGRES_DB=${POSTGRES_DB}
+  volumes: # чтобы данные в постгресе переживали перезагрузку. Пробрасываем данные на локальную машину
+    - ${PROJECT_ROOT}/out/pgdata:/var/lib/postgresql # слева куда будет пробрасывать, а справа откуда. Нам нужно сохранять эту переменную после перезагрузок в PROJECT_ROOT будет класть путь до корня нашего проекта. volumes сам создаст /out/pgdata
+  restart : always # это политика перезапуска. Если сервер упадет, то автоматически перезапустится
+  
+ todoapp-postgres-migrate:
+  image: migrate/migrate:v4.19.1
+  volumes:
+    - ${PROJECT_ROOT}/migrations:/migrations
+
+ port-forwarder:
+  image: alpine/socat:1.8.0.3
+  container_name: todoapp-postgres-port-forwarder
+  command: tcp-listen:5432,fork,reuseaddr tcp-connect:todoapp-postgres:5432
+  ports:
+   - "127.0.0.1:5433:5432"
+    
